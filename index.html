@@ -549,6 +549,18 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;over
 #toc-btn{display:none;position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:40;width:40px;height:40px;border-radius:50%;background:rgba(168,131,74,.9);color:#fff;align-items:center;justify-content:center;font:700 18px/1 'Noto Sans KR',sans-serif;border:0}
 #toc{-webkit-overflow-scrolling:touch}
 @media print{.slide:not(.near){display:block}}
+/* ========== 좌우 화살표 · 전체화면 안내 ========== */
+.navbtn{position:fixed;top:50%;z-index:45;width:52px;height:52px;margin-top:-26px;border:0;border-radius:50%;background:rgba(29,43,68,.72);color:#f3ede1;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .35s ease;cursor:pointer;-webkit-backdrop-filter:none}
+.navbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#nav-prev{left:calc(10px + env(safe-area-inset-left))}
+#nav-next{right:calc(10px + env(safe-area-inset-right))}
+body.show-nav .navbtn{opacity:1;pointer-events:auto}
+body.show-nav .navbtn.off{opacity:0;pointer-events:none}
+.navbtn:active{background:rgba(168,131,74,.95)}
+@media (hover:hover) and (pointer:fine){.navbtn:hover{background:rgba(168,131,74,.95)}}
+#fs-hint{display:none;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;align-items:center;gap:8px;background:rgba(15,21,32,.92);color:#f3ede1;font:500 14px/1.35 'Noto Sans KR',sans-serif;padding:10px 16px;border-radius:999px;white-space:nowrap}
+#fs-hint.on{display:flex}
+#fs-hint b{color:#c9a96e}
 </style></head><body>
 <div id="stage"><div id="deck">
 <section class="slide s-title" data-i="0"><div class="cover">
@@ -850,7 +862,7 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;over
 </div></div>
 <div id="progress"><i></i></div>
 <div id="help">← → / Space 이동 · F 전체화면 · Home/End 처음/끝 · G 목차</div>
-<div id="toc"></div><button id="toc-btn" aria-label="목차">≡</button><div id="rotate">📱 <span>가로로 돌리면 <b>더 크게</b> 보입니다</span></div>
+<div id="toc"></div><button id="toc-btn" aria-label="목차">≡</button><button id="nav-prev" class="navbtn" aria-label="이전 장"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="nav-next" class="navbtn" aria-label="다음 장"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div id="fs-hint"></div><div id="rotate">📱 <span>가로로 돌리면 <b>더 크게</b> 보입니다</span></div>
 <script>(function(){
   var deck=document.getElementById('deck'),slides=[].slice.call(document.querySelectorAll('.slide')),N=slides.length,cur=0;
   var rq=0;function scale(){var vv=window.visualViewport,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;var s=Math.min(w/1920,h/1080);deck.style.transform='scale('+s+')';}
@@ -879,7 +891,7 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;over
   }
   function go(i){
     i=Math.max(0,Math.min(N-1,i));
-    near(i);slides[cur].classList.remove('active');cur=i;void slides[cur].offsetWidth;slides[cur].classList.add('active');countUp(slides[cur]);
+    near(i);slides[cur].classList.remove('active');cur=i;void slides[cur].offsetWidth;slides[cur].classList.add('active');countUp(slides[cur]);document.dispatchEvent(new CustomEvent('slidechange'));
     document.querySelector('#progress i').style.width=((cur+1)/N*100)+'%';
     if(location.hash!=='#'+(cur+1))history.replaceState(null,'','#'+(cur+1));
     [].forEach.call(document.querySelectorAll('#toc a'),function(a){a.classList.toggle('cur',+a.dataset.i===cur);});
@@ -904,8 +916,8 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;over
     else if(k==='g'||k==='G')toc.classList.add('on');
   });
   var lastTouch=0;document.getElementById('stage').addEventListener('click',function(e){if(Date.now()-lastTouch<600)return;if(e.clientX>innerWidth*0.3)go(cur+1);else go(cur-1);});
-  var tx=null,ty=null;addEventListener('touchstart',function(e){if(toc.classList.contains('on')){tx=null;return;}tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
-  addEventListener('touchend',function(e){if(tx===null)return;var t=e.changedTouches[0],d=t.clientX-tx,dy=t.clientY-ty;tx=null;lastTouch=Date.now();if(Math.abs(d)>40&&Math.abs(d)>Math.abs(dy))go(cur+(d<0?1:-1));else if(Math.abs(d)<10&&Math.abs(dy)<10&&e.target.closest&&e.target.closest('#stage')){if(t.clientX>innerWidth*0.3)go(cur+1);else go(cur-1);}},{passive:true});
+  window.__deck={go:function(i){go(i);},cur:function(){return cur;},N:N};var tx=null,ty=null;addEventListener('touchstart',function(e){if(toc.classList.contains('on')){tx=null;return;}tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+  addEventListener('touchend',function(e){if(tx===null)return;var t=e.changedTouches[0],d=t.clientX-tx,dy=t.clientY-ty;tx=null;lastTouch=Date.now();if(window.__fsTap&&window.__fsTap(Math.abs(d)<10&&Math.abs(dy)<10))return;if(Math.abs(d)>40&&Math.abs(d)>Math.abs(dy))go(cur+(d<0?1:-1));else if(Math.abs(d)<10&&Math.abs(dy)<10&&e.target.closest&&e.target.closest('#stage')){if(t.clientX>innerWidth*0.3)go(cur+1);else go(cur-1);}},{passive:true});
   var tb=document.getElementById('toc-btn');tb.addEventListener('click',function(e){e.stopPropagation();toc.classList.toggle('on');});
   var rt=document.getElementById('rotate');rt.addEventListener('click',function(){rt.classList.add('hide');});setTimeout(function(){rt.classList.add('hide');},6000);
   setTimeout(function(){document.getElementById('help').classList.add('hide');},5000);
@@ -914,4 +926,51 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent;over
   addEventListener('beforeprint',function(){slides.forEach(function(s){s.classList.add('near');s._fit=0;fitSlide(s);});[].forEach.call(document.querySelectorAll('.count'),function(el){el.textContent=(+el.dataset.to).toLocaleString('ko-KR');});});
 })();
 </script>
+<script>(function(){
+  var D=window.__deck;if(!D)return;
+  var de=document.documentElement,body=document.body;
+  var canFS=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+  var isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
+  var isIPhone=/iPhone|iPod/.test(navigator.userAgent);
+  var standalone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches||matchMedia('(display-mode:fullscreen)').matches;
+  function isFS(){return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+  function landscape(){return innerWidth>innerHeight;}
+  var userLeft=false,tried=false;  // 사용자가 직접 전체화면을 나가면, 다시 돌릴 때까지 자동으로 들어가지 않음
+  function enterFS(){
+    try{var p=de.requestFullscreen?de.requestFullscreen({navigationUI:'hide'}):de.webkitRequestFullscreen();
+      if(p&&p.then)p.then(function(){if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(function(){});}).catch(function(){});}catch(e){}
+  }
+  // 가로 화면에서 화면을 만지면 전체화면으로 (브라우저 규칙상 터치가 있어야 전환 가능)
+  window.__fsTap=function(isTap){
+    if(!isTouch||!canFS||standalone||isFS()||userLeft||tried||!landscape())return false;
+    tried=true;enterFS();return isTap;  // 탭이면 장을 넘기지 않고 전체화면만
+  };
+  function onFSChange(){if(!isFS()&&landscape())userLeft=true;hint();}
+  document.addEventListener('fullscreenchange',onFSChange);document.addEventListener('webkitfullscreenchange',onFSChange);
+  // 안내 문구
+  var h=document.getElementById('fs-hint'),ht=0,shownIOS=false;
+  function say(html,ms){h.innerHTML=html;h.classList.add('on');clearTimeout(ht);ht=setTimeout(function(){h.classList.remove('on');},ms||4000);}
+  function hint(){
+    if(!isTouch||standalone||isFS()||!landscape()){h.classList.remove('on');return;}
+    if(canFS&&!userLeft&&!tried)say('화면을 <b>한 번 누르면</b> 전체화면으로 바뀝니다',4000);
+    else if(isIPhone&&!shownIOS){var seen=false;try{seen=localStorage.getItem('fsHintIOS')==='1';}catch(e){}
+      if(!seen){shownIOS=true;say('주소창 없이 보려면 <b>공유 → 홈 화면에 추가</b> 후 그 아이콘으로 여세요',7000);try{localStorage.setItem('fsHintIOS','1');}catch(e){}}}
+  }
+  function onRotate(){userLeft=false;tried=false;setTimeout(hint,350);}
+  addEventListener('orientationchange',onRotate);
+  if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',onRotate);
+  h.addEventListener('click',function(e){e.stopPropagation();h.classList.remove('on');if(canFS&&!isFS())enterFS();});
+  setTimeout(hint,800);
+  // 좌우 화살표: 만지거나 마우스를 움직이면 나타났다가 잠시 뒤 사라짐
+  var prev=document.getElementById('nav-prev'),next=document.getElementById('nav-next'),nt=0;
+  function upd(){var c=D.cur();prev.classList.toggle('off',c<=0);next.classList.toggle('off',c>=D.N-1);}
+  function show(){upd();body.classList.add('show-nav');clearTimeout(nt);nt=setTimeout(function(){body.classList.remove('show-nav');},2600);}
+  prev.addEventListener('click',function(e){e.stopPropagation();D.go(D.cur()-1);show();});
+  next.addEventListener('click',function(e){e.stopPropagation();D.go(D.cur()+1);show();});
+  ['touchstart','touchend'].forEach(function(t){prev.addEventListener(t,function(e){e.stopPropagation();},{passive:true});next.addEventListener(t,function(e){e.stopPropagation();},{passive:true});});
+  addEventListener('touchstart',show,{passive:true});
+  var lm=0;addEventListener('mousemove',function(){var n=Date.now();if(n-lm>120){lm=n;show();}});
+  document.addEventListener('slidechange',upd);
+  show();
+})();</script>
 </body></html>
